@@ -1,0 +1,103 @@
+Step 1 – Install OpenAI
+pip install openai flask
+
+🔐 Step 2 – Set API Key
+
+In app.py add:
+
+import openai
+openai.api_key = "YOUR_OPENAI_API_KEY"
+
+🧠 Step 3 – questions.py
+questions = {
+"DBMS":[
+("What is primary key?","A unique identifier"),
+("What is foreign key?","Links two tables"),
+("What is normalization?","Removes redundancy"),
+("What is SQL?","Database query language"),
+("What is indexing?","Speeds up search"),
+("What is ACID?","Transaction properties")
+],
+
+"OS":[
+("What is a process?","Program in execution"),
+("What is deadlock?","Circular waiting"),
+("What is paging?","Memory management"),
+("What is scheduling?","CPU allocation"),
+("What is semaphore?","Synchronization"),
+("What is virtual memory?","Disk as RAM")
+]
+}
+
+🧠 Step 4 – Replace app.py
+from flask import Flask,render_template,request,session
+from questions import questions
+import random
+import openai
+
+openai.api_key="YOUR_API_KEY"
+
+app=Flask(__name__)
+app.secret_key="study"
+
+@app.route("/")
+def home():
+    return render_template("dashboard.html")
+
+@app.route("/start",methods=["POST"])
+def start():
+    subject=request.form["subject"]
+    qs=random.sample(questions[subject],5)
+    session["questions"]=qs
+    return render_template("quiz.html",qs=qs)
+
+@app.route("/submit",methods=["POST"])
+def submit():
+    qs=session["questions"]
+    answers=[]
+    for i in range(5):
+        answers.append(request.form[f"ans{i}"])
+
+    prompt="Evaluate these student answers.\n"
+    total=0
+    weak=[]
+
+    for i,(q,a) in enumerate(qs):
+        prompt+=f"Q:{q}\nCorrect:{a}\nStudent:{answers[i]}\n"
+
+    prompt+="Give marks out of 10 for each and list weak topics."
+
+    response=openai.ChatCompletion.create(
+        model="gpt-3.5-turbo",
+        messages=[{"role":"user","content":prompt}]
+    )
+
+    feedback=response.choices[0].message.content
+
+    return render_template("result.html",feedback=feedback)
+
+app.run(port=81)
+
+🧾 quiz.html
+<form method="post" action="/submit">
+{% for q in qs %}
+<p>{{q[0]}}</p>
+<input name="ans{{loop.index0}}">
+{% endfor %}
+<button>Submit</button>
+</form>
+
+🧾 result.html
+<h2>AI Evaluation</h2>
+<pre>{{feedback}}</pre>
+<a href="/">Try Again</a>
+
+🏆 What you now have
+
+Your project now does:
+✔ Real AI checking
+✔ Multi-question tests
+✔ Smart feedback
+✔ Weak topic detection
+
+This is exactly how Byju’s, Unacademy, Coursera build AI tutors.
