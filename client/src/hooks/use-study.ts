@@ -1,5 +1,5 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type InsertResult } from "@shared/routes";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { api } from "@shared/routes";
 import { z } from "zod";
 
 // ============================================
