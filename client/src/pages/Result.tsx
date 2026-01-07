@@ -1,101 +1,133 @@
 import { useLocation } from "wouter";
 import { Layout } from "@/components/ui/Layout";
 import { motion } from "framer-motion";
-import { CheckCircle2, XCircle, Trophy, ArrowRight, RotateCcw } from "lucide-react";
+import { CheckCircle2, XCircle, RotateCcw, AlertTriangle, Trophy, FileText } from "lucide-react";
+import { useEffect, useState } from "react";
 
-type QuizResult = {
+type SubmitResponse = {
   score: number;
-  correctAnswer: string;
-  weakArea: string;
+  feedback: string;
+  weakTopics: string[];
 };
 
 export default function Result() {
   const [, setLocation] = useLocation();
-  const storedResult = sessionStorage.getItem("quizResult");
-  const result = storedResult ? JSON.parse(storedResult) as QuizResult : null;
+  const [result, setResult] = useState<SubmitResponse | null>(null);
 
-  if (!result) {
-    return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-          <p className="text-muted-foreground">No result found.</p>
-          <button onClick={() => setLocation("/dashboard")} className="text-primary font-bold">Go back</button>
-        </div>
-      </Layout>
-    );
-  }
+  useEffect(() => {
+    const stored = sessionStorage.getItem("quizResult");
+    if (stored) {
+      setResult(JSON.parse(stored));
+    } else {
+      setLocation("/dashboard");
+    }
+  }, [setLocation]);
 
-  const isPerfect = result.score === 10;
+  if (!result) return null;
+
+  const isSuccess = result.score >= 25;
+
+  const qResults = result.feedback.match(/Q\d:\s*\d+\/10/gi) || [];
 
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto w-full text-center py-12">
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
+      <div className="max-w-3xl mx-auto space-y-8 pb-12">
+        
+        <motion.div 
+          initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="mb-8"
+          className="bg-white rounded-3xl p-10 shadow-2xl shadow-black/5 text-center relative overflow-hidden"
         >
-          {isPerfect ? (
-            <div className="inline-flex p-6 rounded-full bg-emerald-100 text-emerald-600 mb-4">
-              <CheckCircle2 className="w-16 h-16" />
-            </div>
-          ) : (
-            <div className="inline-flex p-6 rounded-full bg-rose-100 text-rose-600 mb-4">
-              <XCircle className="w-16 h-16" />
-            </div>
-          )}
-          <h1 className="text-4xl font-black mb-2">
-            {isPerfect ? "Excellent Work!" : "Room for Growth"}
-          </h1>
-          <p className="text-xl text-muted-foreground">
-            You scored {result.score}/10 points
-          </p>
-        </motion.div>
+          <div className={`absolute inset-0 opacity-5 ${isSuccess ? 'bg-emerald-500' : 'bg-rose-500'}`} />
 
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white rounded-3xl p-8 shadow-xl border border-border space-y-8"
-        >
-          {!isPerfect && (
-            <div className="text-left space-y-4">
-              <div className="p-4 rounded-2xl bg-muted/50 border border-border">
-                <div className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-1">Correct Answer</div>
-                <div className="text-lg font-medium">{result.correctAnswer}</div>
-              </div>
-              
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100">
-                <div className="text-sm font-bold text-amber-600 uppercase tracking-wider mb-1">Feedback</div>
-                <div className="text-lg font-medium text-amber-900">{result.weakArea}</div>
-              </div>
+          <div className="relative z-10 flex flex-col items-center">
+            <div className={`
+              w-24 h-24 rounded-full flex items-center justify-center mb-6 shadow-xl
+              ${isSuccess ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}
+            `}>
+              {isSuccess ? <Trophy className="w-12 h-12" /> : <AlertTriangle className="w-12 h-12" />}
             </div>
-          )}
 
-          <div className="flex flex-col sm:flex-row gap-4">
-            <button
-              onClick={() => setLocation("/dashboard")}
-              className="flex-1 px-8 py-4 rounded-xl font-bold bg-primary text-white shadow-lg shadow-primary/20 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
-            >
-              Back to Dashboard <ArrowRight className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setLocation("/dashboard")}
-              className="px-8 py-4 rounded-xl font-bold bg-muted hover:bg-muted/80 transition-all flex items-center justify-center gap-2"
-            >
-              <RotateCcw className="w-5 h-5" /> Retake Quiz
-            </button>
+            <h1 className="text-7xl font-black mb-2 tracking-tighter">
+              {result.score}<span className="text-3xl text-muted-foreground font-bold">/50</span>
+            </h1>
+            <p className="text-xl font-bold uppercase tracking-widest text-muted-foreground">
+              Exam Results
+            </p>
           </div>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="mt-12 flex items-center justify-center gap-3 text-muted-foreground"
+        <div className="grid gap-6 md:grid-cols-2">
+          <motion.div 
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.1 }}
+            className="bg-white rounded-3xl p-8 shadow-lg border border-border flex flex-col h-full"
+          >
+            <div className="flex items-center gap-3 mb-6 text-primary">
+              <FileText className="w-6 h-6" />
+              <h3 className="font-bold text-xl">Examiner's Feedback</h3>
+            </div>
+            
+            <div className="space-y-4 flex-1">
+              <div className="grid grid-cols-5 gap-2 mb-6">
+                {new Array(5).fill(0).map((_, i) => {
+                  const match = qResults.find(r => r.startsWith(`Q${i+1}:`));
+                  const score = match ? parseInt(match.split(':')[1]) : 0;
+                  return (
+                    <div key={i} className="flex flex-col items-center p-3 rounded-xl bg-muted/50 border border-border">
+                      <span className="text-xs font-bold text-muted-foreground">Q{i+1}</span>
+                      <span className={`text-lg font-black ${score > 5 ? 'text-emerald-600' : 'text-rose-600'}`}>{score}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="whitespace-pre-wrap text-foreground/80 leading-relaxed font-mono text-sm bg-muted/30 p-6 rounded-2xl">
+                {result.feedback}
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div 
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="bg-white rounded-3xl p-8 shadow-lg border border-border"
+          >
+            <div className="flex items-center gap-3 mb-6 text-rose-500">
+              <AlertTriangle className="w-6 h-6" />
+              <h3 className="font-bold text-xl">Weak Topics</h3>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {result.weakTopics && result.weakTopics.length > 0 ? result.weakTopics.map((topic, i) => (
+                <span key={i} className="px-4 py-2 bg-rose-50 text-rose-700 rounded-full font-bold text-sm border border-rose-100">
+                  {topic}
+                </span>
+              )) : (
+                <span className="text-emerald-600 font-bold">No weak topics found! Excellent!</span>
+              )}
+            </div>
+          </motion.div>
+        </div>
+
+        <motion.div 
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="flex justify-center"
         >
-          <Trophy className="w-5 h-5" />
-          <span className="font-semibold">Your progress is being synced...</span>
+          <button
+            onClick={() => setLocation("/dashboard")}
+            className="
+              px-10 py-5 rounded-2xl font-black text-white text-xl
+              bg-primary shadow-xl shadow-primary/25
+              hover:shadow-2xl hover:-translate-y-1 active:translate-y-0
+              transition-all duration-300 flex items-center gap-3
+            "
+          >
+            <RotateCcw className="w-6 h-6" /> Retake Another Subject
+          </button>
         </motion.div>
       </div>
     </Layout>

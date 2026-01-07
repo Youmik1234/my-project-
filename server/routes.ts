@@ -121,8 +121,9 @@ Weak Topics: comma separated`;
         const totalMatch = output.match(/Total:\s*(\d+)\/50/i);
         const weakTopicsMatch = output.match(/Weak Topics:\s*(.*)/i);
         
-        const score = totalMatch ? parseInt(totalMatch[1]) : 0;
-        const weakTopics = weakTopicsMatch ? weakTopicsMatch[1].split(",").map(s => s.trim()) : [];
+        const score = totalMatch ? Math.min(50, Math.max(0, parseInt(totalMatch[1]))) : 0;
+        const weakTopicsText = weakTopicsMatch ? weakTopicsMatch[1].trim() : "";
+        const weakTopics = weakTopicsText ? weakTopicsText.split(",").map(s => s.trim()).filter(s => s.length > 0) : [];
 
         await storage.createResult({
             username: quizSession.username,
