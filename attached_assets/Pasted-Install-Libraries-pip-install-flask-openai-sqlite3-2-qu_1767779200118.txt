@@ -1,0 +1,123 @@
+Install Libraries
+pip install flask openai sqlite3
+
+2️⃣ questions.py
+
+(Question Bank)
+
+questions = {
+    "DBMS": [
+        ("What is a primary key?", "unique identifier"),
+        ("What is normalization?", "reduce redundancy"),
+        ("What is SQL?", "structured query language")
+    ],
+    "OS": [
+        ("What is a process?", "program in execution"),
+        ("What is deadlock?", "circular wait"),
+        ("What is paging?", "memory management")
+    ],
+    "CN": [
+        ("What is TCP?", "reliable protocol"),
+        ("What is IP?", "internet protocol"),
+        ("What is DNS?", "domain name system")
+    ],
+    "ML": [
+        ("What is supervised learning?", "labeled data"),
+        ("What is overfitting?", "memorizing"),
+        ("What is regression?", "predicting numbers")
+    ]
+}
+
+3️⃣ app.py
+
+(Main AI Tutor)
+
+from flask import Flask,render_template,request,redirect,session
+import sqlite3
+from questions import questions
+import random
+
+app = Flask(__name__)
+app.secret_key="study"
+
+def db():
+    return sqlite3.connect("database.db")
+
+@app.route("/",methods=["GET","POST"])
+def login():
+    if request.method=="POST":
+        session["user"]=request.form["name"]
+        return redirect("/dashboard")
+    return render_template("login.html")
+
+@app.route("/dashboard")
+def dashboard():
+    return render_template("dashboard.html")
+
+@app.route("/quiz",methods=["POST"])
+def quiz():
+    subject=request.form["subject"]
+    q,a=random.choice(questions[subject])
+    session["answer"]=a
+    session["subject"]=subject
+    return render_template("quiz.html",q=q,subject=subject)
+
+@app.route("/submit",methods=["POST"])
+def submit():
+    user_answer=request.form["ans"].lower()
+    correct=session["answer"]
+
+    score=0
+    if correct in user_answer:
+        score=10
+
+    return render_template("result.html",
+                           score=score,
+                           correct=correct,
+                           weak="Revise "+session["subject"])
+
+app.run(host="0.0.0.0",port=81)
+
+4️⃣ Database Setup
+
+Run once:
+
+import sqlite3
+db=sqlite3.connect("database.db")
+db.execute("CREATE TABLE results(name text, subject text, score int)")
+db.commit()
+db.close()
+
+5️⃣ login.html
+<form method="post">
+<h2>AI Study Buddy</h2>
+<input name="name" placeholder="Your Name">
+<button>Start</button>
+</form>
+
+6️⃣ dashboard.html
+<h2>Select Subject</h2>
+<form action="/quiz" method="post">
+<select name="subject">
+<option>DBMS</option>
+<option>OS</option>
+<option>CN</option>
+<option>ML</option>
+</select>
+<button>Start Test</button>
+</form>
+
+7️⃣ quiz.html
+<h3>{{subject}}</h3>
+<p>{{q}}</p>
+<form method="post" action="/submit">
+<input name="ans">
+<button>Submit</button>
+</form>
+
+8️⃣ result.html
+<h2>Result</h2>
+<p>Score: {{score}} / 10</p>
+<p>Correct Answer: {{correct}}</p>
+<p>Weak Area: {{weak}}</p>
+<a href="/dashboard">Try Again</a>
