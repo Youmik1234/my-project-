@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { insertResultSchema, results } from './schema';
 
 export const api = {
   session: {
@@ -19,7 +18,7 @@ export const api = {
       input: z.object({ subject: z.string() }),
       responses: {
         200: z.object({
-          questions: z.array(z.tuple([z.string(), z.string()])),
+          question: z.string(),
           subject: z.string(),
         }),
       },
@@ -28,34 +27,30 @@ export const api = {
       method: 'POST' as const,
       path: '/api/quiz/submit',
       input: z.object({
-        answers: z.array(z.string()),
+        answer: z.string(),
       }),
       responses: {
         200: z.object({
-          feedback: z.string(),
+          score: z.number(),
+          correctAnswer: z.string(),
+          weakArea: z.string(),
         }),
       },
     },
   },
   results: {
-     list: {
-        method: 'GET' as const,
-        path: '/api/results',
-        responses: {
-            200: z.array(z.custom<typeof results.$inferSelect>())
-        }
-     }
+    list: {
+      method: 'GET' as const,
+      path: '/api/results',
+      responses: {
+        200: z.array(z.object({
+          id: z.number(),
+          username: z.string(),
+          subject: z.string(),
+          score: z.number(),
+          createdAt: z.string().nullable().or(z.date()),
+        }))
+      }
+    }
   }
 };
-
-export function buildUrl(path: string, params?: Record<string, string | number>): string {
-  let url = path;
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => {
-      if (url.includes(`:${key}`)) {
-        url = url.replace(`:${key}`, String(value));
-      }
-    });
-  }
-  return url;
-}

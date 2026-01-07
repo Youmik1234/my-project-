@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { results, type InsertResult, type Result } from "@shared/schema";
+import { desc } from "drizzle-orm";
 
 export interface IStorage {
   createResult(result: InsertResult): Promise<Result>;
@@ -13,7 +14,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getResults(): Promise<Result[]> {
-    return await db.select().from(results);
+    return await db.select().from(results).orderBy(desc(results.createdAt));
   }
 }
 

@@ -3,7 +3,6 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { questions } from "./questions";
-import { z } from "zod";
 import session from "express-session";
 import MemoryStore from "memorystore";
 
@@ -44,8 +43,7 @@ export async function registerRoutes(
     try {
         const { subject } = api.quiz.start.input.parse(req.body);
         
-        // Pick random question
-        const subjectQuestions = questions[subject];
+        const subjectQuestions = (questions as any)[subject];
         if (!subjectQuestions) {
             return res.status(400).json({ message: "Invalid subject" });
         }
@@ -54,7 +52,7 @@ export async function registerRoutes(
         
         req.session.subject = subject;
         req.session.correctAnswer = randomQ.a;
-        req.session.save(); // Ensure session is saved
+        req.session.save();
 
         res.json({
             question: randomQ.q,
@@ -77,12 +75,10 @@ export async function registerRoutes(
         }
     
         let score = 0;
-        // Simple inclusion check as per python code: if correct in user_answer
         if (answer.toLowerCase().includes(correctAnswer.toLowerCase())) {
             score = 10;
         }
     
-        // Save result
         await storage.createResult({
             username,
             subject,
@@ -100,8 +96,8 @@ export async function registerRoutes(
   });
 
   app.get(api.results.list.path, async (req, res) => {
-      const results = await storage.getResults();
-      res.json(results);
+      const resultsList = await storage.getResults();
+      res.json(resultsList);
   });
 
   return httpServer;

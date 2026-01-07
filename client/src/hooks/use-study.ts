@@ -16,7 +16,8 @@ export function useLogin() {
         body: JSON.stringify({ username }),
       });
       if (!res.ok) throw new Error("Failed to login");
-      return api.session.login.responses[200].parse(await res.json());
+      const data = await res.json();
+      return api.session.login.responses[200].parse(data);
     },
   });
 }
@@ -31,7 +32,8 @@ export function useStartQuiz() {
         body: JSON.stringify({ subject }),
       });
       if (!res.ok) throw new Error("Failed to start quiz");
-      return api.quiz.start.responses[200].parse(await res.json());
+      const data = await res.json();
+      return api.quiz.start.responses[200].parse(data);
     },
   });
 }
@@ -46,7 +48,8 @@ export function useSubmitQuiz() {
         body: JSON.stringify({ answer }),
       });
       if (!res.ok) throw new Error("Failed to submit answer");
-      return api.quiz.submit.responses[200].parse(await res.json());
+      const data = await res.json();
+      return api.quiz.submit.responses[200].parse(data);
     },
   });
 }
@@ -58,7 +61,8 @@ export function useResults() {
     queryFn: async () => {
       const res = await fetch(api.results.list.path);
       if (!res.ok) throw new Error("Failed to fetch results");
-      return api.results.list.responses[200].parse(await res.json());
+      const data = await res.json();
+      return api.results.list.responses[200].parse(data);
     },
   });
 }
