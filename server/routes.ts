@@ -5,14 +5,18 @@ import { api } from "@shared/routes";
 import { questions } from "./questions";
 import session from "express-session";
 import MemoryStore from "memorystore";
+import OpenAI from "openai";
 
 const SessionStore = MemoryStore(session);
+
+const openai = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+});
 
 declare module 'express-session' {
   interface SessionData {
     username: string;
-    subject: string;
-    correctAnswer: string;
   }
 }
 
@@ -39,23 +43,30 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.quiz.start.path, (req, res) => {
+  app.post(api.quiz.start.path, async (req, res) => {
     try {
         const { subject } = api.quiz.start.input.parse(req.body);
+        const username = req.session.username || "Guest";
         
         const subjectQuestions = (questions as any)[subject];
         if (!subjectQuestions) {
             return res.status(400).json({ message: "Invalid subject" });
         }
         
-        const randomQ = subjectQuestions[Math.floor(Math.random() * subjectQuestions.length)];
+        // Pick 5 random questions
+        const shuffled = [...subjectQuestions].sort(() => 0.5 - Math.random());
+        const selected = shuffled.slice(0, 5);
         
-        req.session.subject = subject;
-        req.session.correctAnswer = randomQ.a;
-        req.session.save();
+        const quizSession = await storage.createQuizSession({
+          username,
+          subject,
+          questions: selected.map(q => q.q),
+          correctAnswers: selected.map(q => q.a)
+        });
 
         res.json({
-            question: randomQ.q,
+            quizId: quizSession.id,
+            questions: selected.map(q => q.q),
             subject: subject
         });
     } catch (e) {
@@ -65,33 +76,70 @@ export async function registerRoutes(
 
   app.post(api.quiz.submit.path, async (req, res) => {
     try {
-        const { answer } = api.quiz.submit.input.parse(req.body);
-        const correctAnswer = req.session.correctAnswer;
-        const subject = req.session.subject;
-        const username = req.session.username || "Guest";
+        const { quizId, answers } = api.quiz.submit.input.parse(req.body);
+        const quizSession = await storage.getQuizSession(quizId);
         
-        if (!correctAnswer || !subject) {
-             return res.status(400).json({ message: "No active quiz" });
+        if (!quizSession || quizSession.isCompleted) {
+             return res.status(400).json({ message: "Invalid or completed quiz session" });
         }
-    
-        let score = 0;
-        if (answer.toLowerCase().includes(correctAnswer.toLowerCase())) {
-            score = 10;
-        }
-    
+
+        const prompt = `You are a strict college examiner.
+Only give marks if the student's answer is scientifically and technically correct.
+Do NOT be polite.
+If the answer is wrong, give 0.
+
+For each question:
+Give marks out of 10.
+Then give a final total out of 50.
+Then list weak topics.
+
+Questions and answers:
+`;
+
+        let fullPrompt = prompt;
+        quizSession.questions.forEach((q: string, i: number) => {
+          fullPrompt += `\nQuestion: ${q}\nCorrect Answer: ${quizSession.correctAnswers[i]}\nStudent Answer: ${answers[i] || "No answer"}\n`;
+        });
+
+        fullPrompt += `\nReturn output in this format:
+Q1: marks/10
+Q2: marks/10
+Q3: marks/10
+Q4: marks/10
+Q5: marks/10
+Total: xx/50
+Weak Topics: comma separated`;
+
+        const response = await openai.chat.completions.create({
+          model: "gpt-4o",
+          messages: [{ role: "user", content: fullPrompt }],
+        });
+
+        const output = response.choices[0].message.content || "";
+        
+        // Parse output
+        const totalMatch = output.match(/Total:\s*(\d+)\/50/i);
+        const weakTopicsMatch = output.match(/Weak Topics:\s*(.*)/i);
+        
+        const score = totalMatch ? parseInt(totalMatch[1]) : 0;
+        const weakTopics = weakTopicsMatch ? weakTopicsMatch[1].split(",").map(s => s.trim()) : [];
+
         await storage.createResult({
-            username,
-            subject,
+            username: quizSession.username,
+            subject: quizSession.subject,
             score
         });
+
+        await storage.completeQuizSession(quizId);
     
         res.json({
             score,
-            correctAnswer,
-            weakArea: score === 0 ? "Revise " + subject : "Good job!"
+            feedback: output,
+            weakTopics
         });
     } catch (e) {
-        res.status(400).json({ message: "Invalid input" });
+        console.error("Quiz submission error:", e);
+        res.status(500).json({ message: "Evaluation failed" });
     }
   });
 

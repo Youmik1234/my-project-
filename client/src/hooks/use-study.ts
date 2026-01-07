@@ -41,13 +41,13 @@ export function useStartQuiz() {
 // POST /api/quiz/submit
 export function useSubmitQuiz() {
   return useMutation({
-    mutationFn: async (answer: string) => {
+    mutationFn: async ({ quizId, answers }: { quizId: number; answers: string[] }) => {
       const res = await fetch(api.quiz.submit.path, {
         method: api.quiz.submit.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answer }),
+        body: JSON.stringify({ quizId, answers }),
       });
-      if (!res.ok) throw new Error("Failed to submit answer");
+      if (!res.ok) throw new Error("Failed to submit answers");
       const data = await res.json();
       return api.quiz.submit.responses[200].parse(data);
     },

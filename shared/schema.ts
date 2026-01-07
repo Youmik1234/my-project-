@@ -25,6 +25,16 @@ export const messages = pgTable("messages", {
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 
+export const quizSessions = pgTable("quiz_sessions", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull(),
+  subject: text("subject").notNull(),
+  questions: text("questions").array().notNull(),
+  correctAnswers: text("correct_answers").array().notNull(),
+  isCompleted: integer("is_completed").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertResultSchema = createInsertSchema(results).omit({ id: true, createdAt: true });
 
 export type Result = typeof results.$inferSelect;

@@ -18,7 +18,8 @@ export const api = {
       input: z.object({ subject: z.string() }),
       responses: {
         200: z.object({
-          question: z.string(),
+          quizId: z.number(),
+          questions: z.array(z.string()),
           subject: z.string(),
         }),
       },
@@ -27,13 +28,14 @@ export const api = {
       method: 'POST' as const,
       path: '/api/quiz/submit',
       input: z.object({
-        answer: z.string(),
+        quizId: z.number(),
+        answers: z.array(z.string()),
       }),
       responses: {
         200: z.object({
           score: z.number(),
-          correctAnswer: z.string(),
-          weakArea: z.string(),
+          feedback: z.string(),
+          weakTopics: z.array(z.string()),
         }),
       },
     },
