@@ -1,0 +1,64 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, type InsertResult } from "@shared/routes";
+import { z } from "zod";
+
+// ============================================
+// HOOKS FOR STUDY API
+// ============================================
+
+// POST /api/login
+export function useLogin() {
+  return useMutation({
+    mutationFn: async (username: string) => {
+      const res = await fetch(api.session.login.path, {
+        method: api.session.login.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username }),
+      });
+      if (!res.ok) throw new Error("Failed to login");
+      return api.session.login.responses[200].parse(await res.json());
+    },
+  });
+}
+
+// POST /api/quiz/start
+export function useStartQuiz() {
+  return useMutation({
+    mutationFn: async (subject: string) => {
+      const res = await fetch(api.quiz.start.path, {
+        method: api.quiz.start.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject }),
+      });
+      if (!res.ok) throw new Error("Failed to start quiz");
+      return api.quiz.start.responses[200].parse(await res.json());
+    },
+  });
+}
+
+// POST /api/quiz/submit
+export function useSubmitQuiz() {
+  return useMutation({
+    mutationFn: async (answer: string) => {
+      const res = await fetch(api.quiz.submit.path, {
+        method: api.quiz.submit.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answer }),
+      });
+      if (!res.ok) throw new Error("Failed to submit answer");
+      return api.quiz.submit.responses[200].parse(await res.json());
+    },
+  });
+}
+
+// GET /api/results
+export function useResults() {
+  return useQuery({
+    queryKey: [api.results.list.path],
+    queryFn: async () => {
+      const res = await fetch(api.results.list.path);
+      if (!res.ok) throw new Error("Failed to fetch results");
+      return api.results.list.responses[200].parse(await res.json());
+    },
+  });
+}
